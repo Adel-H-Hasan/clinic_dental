@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\DoctorProfile;
 use App\Support\AppointmentCharts;
 use Illuminate\Pagination\LengthAwarePaginator;
+use App\Models\Appointments;
 
 
 
@@ -84,6 +85,16 @@ class DoctorDashboardController extends Controller
             $monthlyChart = AppointmentCharts::monthly($appointments->pluck('scheduled_at'));
             $statusChart = AppointmentCharts::byStatus($appointments->countBy('status'));
 
+        $reportDemoAppointment = null;
+        if (app()->environment('local') && config('services.gemini.demo_review')
+            && $request->user()->email === 'yazan@taqweem.test') {
+            $reportDemoAppointment = $appointments->first(
+                fn (Appointments $appointment) => $appointment->status === 'completed'
+                    && $appointment->reason === Appointments::AI_REPORT_DEMO_REASON
+                    && $appointment->user?->email === 'ahmad@taqweem.test'
+            );
+        }
+
         return view('doctor.dashboard', compact(
            'doctor',
            'appointments',
@@ -94,8 +105,7 @@ class DoctorDashboardController extends Controller
            'upcomingAppointments',
            'appointmentsPerMonth',
            'nextAppointment',
-           'monthlyChart',
-           'statusChart'
+           'reportDemoAppointment'
             ));
 
      
