@@ -105,6 +105,8 @@ class DoctorDashboardController extends Controller
            'upcomingAppointments',
            'appointmentsPerMonth',
            'nextAppointment',
+           'monthlyChart',
+           'statusChart',
            'reportDemoAppointment'
             ));
 
