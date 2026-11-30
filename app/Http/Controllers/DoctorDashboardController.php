@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\DoctorProfile;
+use App\Support\AppointmentCharts;
+use Illuminate\Pagination\LengthAwarePaginator;
 use App\Models\Appointments;
 
 
@@ -46,15 +49,41 @@ class DoctorDashboardController extends Controller
         
 
   
-          //upcoming appontments
-        $upcomingAppointments = $appointments->filter(function ($appointment) {
-         return $appointment->scheduled_at->isFuture()
-        && $appointment->status === 'confirmed';
-         });
+ 
+           $upcomingAppointments=$appointments
+           ->filter(function($appointment){
+            return $appointment->scheduled_at->isFuture()
+            && $appointment->status=='confirmed';
 
-         $nextAppointment = $upcomingAppointments
-         ->sortBy('scheduled_at')
-         ->first();
+           })
+           ->sortBy('scheduled_at')
+           ->values();
+           
+           $perPage=5;
+           $currentPage=LengthAwarePaginator::resolveCurrentPage();
+
+           $upcomingAppointments=new LengthAwarePaginator(
+            $upcomingAppointments
+            ->forPage($currentPage,$perPage)
+            ->values(),
+            $upcomingAppointments->count(),
+            $perPage,
+            $currentPage,
+            [
+              'path' =>$request->url(),
+              'query' =>$request->query(),
+            ]
+           );
+
+
+           
+            $nextAppointment = $upcomingAppointments
+            ->sortBy('scheduled_at')
+            ->first();
+
+            // Chart data
+            $monthlyChart = AppointmentCharts::monthly($appointments->pluck('scheduled_at'));
+            $statusChart = AppointmentCharts::byStatus($appointments->countBy('status'));
 
         $reportDemoAppointment = null;
         if (app()->environment('local') && config('services.gemini.demo_review')
@@ -76,6 +105,8 @@ class DoctorDashboardController extends Controller
            'upcomingAppointments',
            'appointmentsPerMonth',
            'nextAppointment',
+           'monthlyChart',
+           'statusChart',
            'reportDemoAppointment'
             ));
 

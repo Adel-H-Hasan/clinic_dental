@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Specialities;
 use App\Models\Appointments;
 use App\Models\User;
+use App\Support\AppointmentCharts;
 
 
 class DashboardController extends Controller
@@ -32,6 +33,23 @@ class DashboardController extends Controller
           ->take(5)
           ->get();
 
+        // Chart data
+        $statusChart = AppointmentCharts::byStatus($appointmentsByStatus->pluck('total', 'status'));
+        $monthlyChart = AppointmentCharts::monthly(
+            Appointments::where('scheduled_at', '>=', now()->startOfMonth()->subMonths(5))->pluck('scheduled_at')
+        );
+
+        // Appointments per speciality: appointment -> doctor service -> doctor -> speciality
+        $specialityChart = AppointmentCharts::share(
+            Appointments::query()
+                ->join('doctor_appointment_types', 'doctor_appointment_types.id', '=', 'appointments.doctor_appointment_type_id')
+                ->join('doctor_profiles', 'doctor_profiles.id', '=', 'doctor_appointment_types.doctor_profile_id')
+                ->join('specialities', 'specialities.id', '=', 'doctor_profiles.speciality_id')
+                ->groupBy('specialities.id', 'specialities.name')
+                ->selectRaw('specialities.name as name, COUNT(*) as total')
+                ->pluck('total', 'name')
+        );
+
         return view('admin.dashboard',compact
         ('specialitiesCount',
           'appointmentsCount',
@@ -41,7 +59,10 @@ class DashboardController extends Controller
           'appointmentsByStatus',
           'recentUsers',
           'recentPatients',
-          'upcomingAppointments'
+          'upcomingAppointments',
+          'statusChart',
+          'monthlyChart',
+          'specialityChart'
 
         ));
 
