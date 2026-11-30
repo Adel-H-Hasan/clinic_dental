@@ -212,7 +212,7 @@ Route::get('email/verify/{id}/{hash}', function (string $id, string $hash) {
         ->with('status', 'Your email is verified. You can now log in.');
     // Signed: Laravel’s built-in middleware 
     //for checking that the link Laravel generated hasn’t been changed or expired.
-})->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+})->middleware('signed')->name('verification.verify');
 
 
 

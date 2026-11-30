@@ -629,5 +629,11 @@
   "If an eligible account exists, a verification link will be sent. Check your inbox or try again later.": "إذا كان الحساب مؤهلاً للتحقق، فسيُرسل إليه رابط. تحقّق من بريدك أو حاول لاحقاً.",
   "Your email was updated, but the verification message could not be sent. Please request another link.": "تم تحديث بريدك، لكن تعذّر إرسال رسالة التحقق. يرجى طلب رابط جديد.",
   "Use an image at least 160 × 100 pixels and no larger than 16 megapixels.": "استخدم صورة بأبعاد 160 × 100 بكسل على الأقل، ولا تتجاوز 16 مليون بكسل.",
-  "Image uploaded. Automatic analysis is not available yet.": "تم رفع الصورة. التحليل التلقائي غير متاح حالياً."
+  "Image uploaded. Automatic analysis is not available yet.": "تم رفع الصورة. التحليل التلقائي غير متاح حالياً.",
+  "Appointments by status": "المواعيد حسب الحالة",
+  "Last 6 months": "آخر 6 أشهر",
+  "View as table": "عرض كجدول",
+  "No appointment data to chart yet.": "لا توجد بيانات مواعيد لعرضها بعد.",
+  "Appointments by speciality": "المواعيد حسب التخصص",
+  "Other": "أخرى"
 }

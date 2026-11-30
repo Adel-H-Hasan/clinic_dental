@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AppointmentTypes;
 use Illuminate\Http\Request;
-
+use Illuminate\Pagination\LengthAwarePaginator;
 class DoctorAppointmentTypesController extends Controller
 {
     public function index(Request $request)
