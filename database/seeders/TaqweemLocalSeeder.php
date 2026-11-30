@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 class TaqweemLocalSeeder extends Seeder
 {
     private const TEST_PASSWORD = 'Taqweem!2026Demo';
+    private const PAGINATION_VISIT_REASON = 'متابعة جلسة سابقة';
 
     public function run(): void
     {
@@ -123,7 +124,7 @@ class TaqweemLocalSeeder extends Seeder
                 ['ahmad@taqweem.test', 'rana@taqweem.test', 3, '10:00', 'pending', 'زيارة فحص دورية'],
                 ['layan@taqweem.test', 'yazan@taqweem.test', 4, '11:00', 'confirmed', 'متابعة التقويم'],
                 ['omar@taqweem.test', 'hiba@taqweem.test', 5, '12:00', 'cancelled', 'استشارة تجميل الأسنان'],
-                ['ahmad@taqweem.test', 'yazan@taqweem.test', -7, '11:00', 'completed', 'متابعة جلسة سابقة'],
+                ['ahmad@taqweem.test', 'yazan@taqweem.test', -7, '11:00', 'completed', self::PAGINATION_VISIT_REASON],
                 ['ahmad@taqweem.test', 'yazan@taqweem.test', -1, '10:00', 'completed', Appointments::AI_REPORT_DEMO_REASON],
             ];
             foreach ($specs as [$patient, $doctor, $offset, $time, $status, $reason]) {
@@ -156,15 +157,11 @@ class TaqweemLocalSeeder extends Seeder
                             'prescription' => null,
                         ])->save();
                     }
-                    if (! $isReportDemo && ! $note->medical_report()->exists()) {
-                        // status and approved_at are guarded on MedicalReport by design.
-                        $report = new MedicalReport();
-                        $report->forceFill([
-                            'medical_note_id' => $note->id,
-                            'content' => 'تقرير تدريبي لزيارة متابعة الأسنان. ليس تقريراً طبياً فعلياً ولا مخرجات AI.',
-                            'status' => 'approved',
-                            'approved_at' => now(),
-                        ])->save();
+                    if (! $isReportDemo) {
+                        $this->ensureApprovedReport($note, 'تقرير تدريبي لزيارة متابعة الأسنان. ليس تقريراً طبياً فعلياً ولا مخرجات AI.');
+                    }
+                    if ($reason === self::PAGINATION_VISIT_REASON) {
+                        $this->seedPaginationExamples($visit, $doctorProfile);
                     }
                 }
             }
@@ -183,5 +180,47 @@ class TaqweemLocalSeeder extends Seeder
             $summary
         ));
         $this->command?->warn('All @taqweem.test accounts are training accounts only. Do NOT deploy them to AWS.');
+    }
+
+    private function seedPaginationExamples(Appointments $visit, DoctorProfile $doctor): void
+    {
+        // Serialize repeat runs for this visit before checking for its example notes.
+        $visit = Appointments::whereKey($visit->id)->lockForUpdate()->firstOrFail();
+
+        for ($number = 1; $number <= 5; $number++) {
+            $diagnosis = "LOCAL-TEST: ملاحظة تدريبية لعرض ترقيم الصفحات {$number}";
+            $note = $visit->medical_notes()
+                ->where('doctor_profile_id', $doctor->id)
+                ->where('diagnosis', $diagnosis)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$note) {
+                $note = new MedicalNotes();
+                $note->forceFill([
+                    'doctor_profile_id' => $doctor->id,
+                    'diagnosis' => $diagnosis,
+                    'notes' => 'ملاحظة اصطناعية للتدريب على ترقيم الصفحات.',
+                ]);
+                $visit->medical_notes()->save($note);
+            }
+
+            $this->ensureApprovedReport($note, "تقرير تدريبي لعرض ترقيم الصفحات {$number}. بيانات اصطناعية.");
+        }
+    }
+
+    private function ensureApprovedReport(MedicalNotes $note, string $content): void
+    {
+        if ($note->medical_report()->lockForUpdate()->first()) {
+            return;
+        }
+
+        $report = new MedicalReport();
+        $report->forceFill([
+            'content' => $content,
+            'status' => 'approved',
+            'approved_at' => now(),
+        ]);
+        $note->medical_report()->save($report);
     }
 }
